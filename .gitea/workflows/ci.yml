@@ -202,10 +202,68 @@ jobs:
           { echo "build_all=false"; echo "services=|${SERVICE}|"; } >> "$GITHUB_OUTPUT"
           echo "🟢 Affected services: |${SERVICE}|" >> "$GITHUB_STEP_SUMMARY"
 
+  # ─── Job ⓪c: Typecheck (gates build-push) ───
+  # The only full typecheck. The commit hook runs none, the pre-push hook
+  # checks only what changed on the pusher's machine, and `next build` skips
+  # type validation (ignoreBuildErrors). build-push needs this job, so a type
+  # error turns the run red and ships no image. Every push and PR, like
+  # Quality. A slot has 6 GB and 4 CPUs, so it runs the 4 GB budget of
+  # scripts/check-changed.ts (about 1.6 GiB and a few seconds with nothing
+  # cached); turbo's cache, under its own key, replays unchanged packages.
+  typecheck:
+    name: "⓪c Typecheck"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - name: Checkout
+        uses: https://oauth2:${{ secrets.TELECORP_PUBLIC_TOKEN }}@gitea.telecorpthailand.com/telecorp/actions-checkout@v4
+
+      - name: Setup Node.js
+        uses: https://oauth2:${{ secrets.TELECORP_PUBLIC_TOKEN }}@gitea.telecorpthailand.com/telecorp/actions-setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install pnpm
+        # Node 25 and later ship without corepack, so install it first. It
+        # takes the pnpm version from the "packageManager" field in package.json.
+        run: npm i -g corepack@latest && corepack enable
+
+      - name: Configure pnpm store
+        run: pnpm config set store-dir "${RUNNER_TEMP}/pnpm-store"
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        run: echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
+
+      - name: Cache pnpm store
+        uses: https://oauth2:${{ secrets.TELECORP_PUBLIC_TOKEN }}@gitea.telecorpthailand.com/telecorp/actions-cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - name: Cache turbo
+        uses: https://oauth2:${{ secrets.TELECORP_PUBLIC_TOKEN }}@gitea.telecorpthailand.com/telecorp/actions-cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-typecheck-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-turbo-typecheck-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        env:
+          TYPECHECK_MEMORY_GB: "4"
+        run: pnpm typecheck
+
   # ─── Job 1: Quality (starts immediately, parallel with validate + build) ───
-  # NON-GATING: lefthook already enforces quality on the dev machine
-  # (pre-commit: check:fix, typecheck, lint:ws, build, critical audit), so CI
-  # quality is a backstop rather than a gate — build-push does not wait on it.
+  # NON-GATING: lefthook checks the staged files at commit (format, lint,
+  # sherif, timestamptz) and the critical audit before a push, and the
+  # Typecheck job above gates the image build, so CI quality is a backstop
+  # rather than a gate — build-push does not wait on it.
   quality:
     name: "① Quality Gates"
     runs-on: ubuntu-latest
@@ -241,14 +299,7 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-pnpm-
 
-      # Cache turbo's task results → later runs can hit FULL TURBO
-      - name: Cache turbo
-        uses: https://oauth2:${{ secrets.TELECORP_PUBLIC_TOKEN }}@gitea.telecorpthailand.com/telecorp/actions-cache@v4
-        with:
-          path: .turbo
-          key: ${{ runner.os }}-turbo-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-turbo-
-
+      # No turbo cache: nothing below runs through turbo.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -261,17 +312,15 @@ jobs:
       - name: Lint
         run: pnpm lint:ws
 
-      - name: Type check
-        run: pnpm typecheck
-
+      # No typecheck here: the Typecheck job runs it and gates the build.
       - name: Security audit (high+)
         run: pnpm audit --audit-level=high
         continue-on-error: true
 
   # ─── Job 2: Build & Push Docker images (push only) ───
-  # Waits only on validate (idp.yaml must pass before anything deployable is
-  # produced) and affected — not on quality, which runs in parallel as a
-  # non-gating backstop.
+  # Waits on validate (idp.yaml must pass before anything deployable is
+  # produced), affected and typecheck (a type error ships no image) — not on
+  # quality, which runs in parallel as a non-gating backstop.
   # ⚠️ STATIC matrix only — do not switch to a dynamic matrix built from job
   # outputs (`strategy.matrix: ${{ fromJSON(needs.*.outputs.*) }}`): Gitea
   # act_runner does not support it (gitea#25179, still open) → the matrix does
@@ -280,7 +329,7 @@ jobs:
     name: "② Build · ${{ matrix.service }}"
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [validate, affected]
+    needs: [validate, affected, typecheck]
     # Build images only on DEPLOY branches, and only for services the
     # `affected` job flagged (build_all=true on any uncertainty → everything).
     # feature/* and PRs still run Quality — they just don't fan out jobs to

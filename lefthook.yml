@@ -1,29 +1,56 @@
+# A commit runs only what reads the staged files, in a second or two. The
+# typecheck runs before a push (pre-push below) and in CI, where the image
+# build waits for it. Until 2026-12-01 every commit also ran the typecheck,
+# `pnpm build` and the audit side by side: two turbo runs that rebuilt the
+# same packages at once, 26 s and 2.26 GiB cold, 2.1 GiB of it `next build`.
+#
+# lefthook leaves deleted paths out of {staged_files} and skips a job none of
+# whose globs match. Its `*` also matches `/`, so "*.ts" is every .ts file,
+# while "**/" needs at least one directory.
 pre-commit:
   jobs:
     - name: lint-format
-      run: pnpm check:fix
+      run: pnpm check:fix {staged_files}
       glob:
         - "*.js"
         - "*.jsx"
+        - "*.mjs"
+        - "*.cjs"
         - "*.ts"
         - "*.tsx"
+        - "*.mts"
+        - "*.cts"
         - "*.json"
         - "*.jsonc"
         - "*.css"
+        - "*.md"
         - "*.yaml"
         - "*.yml"
       stage_fixed: true
-    - name: parallel-checks
-      group:
-        parallel: true
-        jobs:
-          - name: audit-critical
-            run: pnpm audit --audit-level critical
-          - name: typecheck
-            run: pnpm typecheck
-          - name: lint-workspace
-            run: pnpm lint:ws
-          - name: build
-            run: pnpm build
-          - name: timestamptz
-            run: pnpm -F @acme/db check:timestamptz
+    # sherif: one version of each dependency across the workspace.
+    - name: lint-workspace
+      run: pnpm lint:ws
+      glob:
+        - "package.json"
+        - "*/package.json"
+        - "pnpm-workspace.yaml"
+    # No Drizzle timestamp column without a time zone, including the ones
+    # `pnpm auth:generate` writes. It reads the schema through drizzle-kit.
+    - name: timestamptz
+      run: pnpm -F @acme/db check:timestamptz
+      glob:
+        - "packages/db/src/*.ts"
+        - "packages/db/script/check-timestamptz.ts"
+
+pre-push:
+  jobs:
+    # The packages changed since the merge base with the remote's default
+    # branch, uncommitted edits included, and every package that depends on
+    # them, in the memory budget TYPECHECK_MEMORY_GB names (4 by default, or
+    # 8). scripts/check-changed.ts has the measurements. CI typechecks every
+    # package again and gates the image build on it, so this is the early
+    # warning. Plain `node`: `pnpm exec` would keep two pnpm processes alive.
+    - name: check-changed
+      run: node scripts/check-changed.ts --since=origin/HEAD
+    - name: audit-critical
+      run: pnpm audit --audit-level critical

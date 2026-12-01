@@ -4,8 +4,9 @@
  * `pnpm auth:generate` writes to src/auth-schema.ts as bare `timestamp(...)`.
  *
  * It checks the SQL from `drizzle-kit export`, which is what `pnpm db:push`
- * would apply, so it needs no database. lefthook runs it on every commit;
- * run it by hand with `pnpm -F @acme/db check:timestamptz`.
+ * would apply, so it needs no database. lefthook runs it on a commit that
+ * stages a file in packages/db/src or this script; run it by hand with
+ * `pnpm -F @acme/db check:timestamptz`.
  */
 import { spawnSync } from "node:child_process";
 

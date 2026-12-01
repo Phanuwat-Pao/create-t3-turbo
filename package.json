@@ -20,11 +20,12 @@
     "e2e:install": "pnpm --filter @acme/e2e e2e:install",
     "e2e:ui": "turbo run e2e:ui -F @acme/e2e",
     "check": "ultracite check",
+    "check:changed": "node scripts/check-changed.ts --since=origin/HEAD",
     "check:fix": "ultracite fix",
     "lint:ws": "pnpm dlx sherif@latest",
     "postinstall": "pnpm lint:ws",
     "prepare": "lefthook install || true",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "node scripts/check-changed.ts",
     "ui-add": "turbo run ui-add --ui=tui",
     "android": "expo run:android",
     "ios": "expo run:ios"

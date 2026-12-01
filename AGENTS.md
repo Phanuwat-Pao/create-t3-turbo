@@ -13,8 +13,9 @@ version of this stack. Two standing policies follow from that:
    major bumps and prerelease lines already adopted (Drizzle v1 RC). Shared
    versions live in the `catalog:` section of `pnpm-workspace.yaml`;
    security floors for transitive deps live in its `overrides:` block.
-2. **The gates are the product.** Every commit must pass the full lefthook
-   pre-commit suite. Fixing the blocker is the job; bypassing the gate is not.
+2. **The gates are the product.** Every commit must pass the lefthook
+   pre-commit jobs, every push the pre-push ones, and CI's typecheck gates
+   the image build. Fixing the blocker is the job; bypassing the gate is not.
 
 ## A small glossary
 
@@ -22,19 +23,26 @@ version of this stack. Two standing policies follow from that:
 - **user** means the developer directing you.
 - **catalog** means the shared dependency versions in `pnpm-workspace.yaml`;
   workspace `package.json`s reference them as `catalog:` / `catalog:react19`.
-- **gate** means a lefthook pre-commit job. All must pass for a commit to land.
+- **gate** means a lefthook job or CI's typecheck job. A failing pre-commit
+  job stops the commit, a pre-push job the push, CI's typecheck the image
+  build.
 - **generated schema** means `packages/db/src/auth-schema.ts`, written by
   `pnpm auth:generate`. Never edited by hand.
 
 ## The ways to hurt yourself
 
-1. **Bypassing git hooks.** Never `git commit --no-verify` (or `-n`). The
-   pre-commit suite is: `check:fix` (repo-wide format+lint with
-   `stage_fixed: true`), then parallel `audit-critical`, `typecheck`,
-   `lint:ws` (sherif), `build`, and `timestamptz` (fails on any Drizzle
-   `timestamp` column without a time zone; `pnpm -F @acme/db
-   check:timestamptz`). The audit takes ~10 minutes. Accept it.
-   If a gate fails, fix the cause and commit again through the hooks.
+1. **Bypassing git hooks.** Never `git commit --no-verify` (or `-n`) or
+   `git push --no-verify`. A commit runs only what reads the staged files,
+   in a second or two: `check:fix` on them (Ultracite format+lint with
+   `stage_fixed: true`), `lint:ws` (sherif) when it stages a `package.json`
+   or `pnpm-workspace.yaml`, and `timestamptz` when it stages a file in
+   `packages/db/src` (fails on any Drizzle `timestamp` column without a time
+   zone; `pnpm -F @acme/db check:timestamptz`). A push runs
+   `pnpm check:changed`, which typechecks the packages changed since the
+   merge base with `origin/HEAD` and every package that depends on them,
+   then the critical audit. CI typechecks every package and the image build
+   waits for it. If a gate fails, fix the cause and commit or push again
+   through the hooks.
 2. **Hand-editing generated auth schema.** `packages/db/src/auth-schema.ts`
    comes from `pnpm auth:generate` (the `auth` CLI package; the old
    `@better-auth/cli` is deprecated, stuck at 1.4, and generates a schema
@@ -183,7 +191,9 @@ most common defect. Before calling work done, walk this list:
   data table paging contract (`paging.ts`).
 - `tooling/*` holds shared TypeScript and Tailwind config, and
   `tooling/oxlint-plugin`, this repo's own lint rules (`acme/*`).
-- `scripts/` holds the T3 Code worktree scripts that `t3.json` runs.
+- `scripts/` holds the T3 Code worktree scripts that `t3.json` runs and
+  `check-changed.ts`, the budgeted typecheck behind `pnpm typecheck` and the
+  pre-push hook.
 
 Keep new code in each workspace's `src/` and group files by feature.
 
@@ -193,7 +203,10 @@ Keep new code in each workspace's `src/` and group files by feature.
 - `pnpm dev` / `pnpm dev:next` start watch mode (see Dev servers).
 - `pnpm build` builds all workspaces.
 - `pnpm typecheck` runs `tsc --noEmit` (TypeScript 7, the native compiler)
-  everywhere.
+  everywhere, through `scripts/check-changed.ts` in the memory budget
+  `TYPECHECK_MEMORY_GB` names: 4, the default, or 8. `pnpm check:changed`
+  checks only what changed since `origin/HEAD`, as the pre-push hook does.
+  Measure again with the script's method before you change a budget.
 - `pnpm check` / `pnpm check:fix` run Ultracite lint+format verify / auto-fix.
 - `pnpm -F <workspace> test` runs Vitest for `@acme/api`, `@acme/nextjs`,
   `@acme/validators`, `@acme/oxlint-plugin` (globals enabled via each
@@ -211,9 +224,9 @@ data collection (auth config, env, route handlers; these execute at build
 time). Tests colocate with source as `*.test.ts`; suites exist in
 `packages/validators`, `packages/api`, `apps/nextjs`, and
 `tooling/oxlint-plugin`. Behavior changes in those areas ship with focused
-tests. The pre-commit gate re-runs typecheck, lint, and build anyway;
-arriving at commit time already green keeps the ~10-minute audit the only
-wait.
+tests. No hook runs `pnpm build` or the tests, and `next build` skips type
+validation, so run them yourself when the change calls for it. The pre-push
+hook typechecks only what changed; CI typechecks everything.
 
 - Test behavior that can break: auth and permission guards, callback and
   redirect handling, persistence, parsing of outside formats, and the logic a
