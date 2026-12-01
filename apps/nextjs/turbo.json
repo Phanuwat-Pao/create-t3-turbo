@@ -4,6 +4,11 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      // `with-env` loads the root .env inside the task, after turbo hashed
+      // the environment, and `next build` inlines its NEXT_PUBLIC_* values
+      // into the client bundle. Without the file as an input, an edited .env
+      // replays the old build from the cache.
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env"],
       "outputs": [
         ".next/**",
         "!.next/cache/**",
