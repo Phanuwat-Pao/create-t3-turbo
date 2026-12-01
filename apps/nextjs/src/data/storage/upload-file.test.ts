@@ -16,7 +16,12 @@ vi.mock<typeof import("./storage-mutations")>(
 import { StorageUploadError, uploadFile } from "./upload-file";
 
 type ProgressListener = (event: ProgressEvent) => void;
-type UploadProgressHandler = NonNullable<XMLHttpRequestUpload["onprogress"]>;
+// lib.dom types the upload's handlers with `this: XMLHttpRequest`, but a
+// browser calls them on the upload object, and so does this fake.
+type UploadProgressHandler = (
+  this: XMLHttpRequestUpload,
+  event: ProgressEvent
+) => unknown;
 
 function createProgressEvent(
   values: Partial<
@@ -162,7 +167,8 @@ class FakeXMLHttpRequest {
 
   emitProgress(loaded: number, total: number): void {
     const event = createProgressEvent({ loaded, total });
-    const handler = this.upload.onprogress as UploadProgressHandler | null;
+    const handler = this.upload
+      .onprogress as unknown as UploadProgressHandler | null;
     handler?.call(this.upload, event);
 
     for (const listener of this.uploadListeners.get("progress") ?? []) {
@@ -226,7 +232,9 @@ describe(uploadFile, () => {
   beforeEach(() => {
     FakeXMLHttpRequest.queue = [];
     FakeXMLHttpRequest.requests = [];
-    globalThis.XMLHttpRequest = FakeXMLHttpRequest as typeof XMLHttpRequest;
+    // The fake leaves out XMLHttpRequest's static readyState constants.
+    globalThis.XMLHttpRequest =
+      FakeXMLHttpRequest as unknown as typeof XMLHttpRequest;
     vi.clearAllMocks();
   });
 
