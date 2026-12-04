@@ -35,6 +35,7 @@ import { dateLocales } from "~/i18n/date-locale";
 import { withLocale } from "~/i18n/localized-path";
 import { useLocale } from "~/i18n/use-locale";
 
+import { AdminDashboardSkeleton } from "./_components/admin-dashboard-skeleton";
 import { AuditLogCard } from "./_components/audit-log-card";
 
 interface User {
@@ -407,139 +408,143 @@ function AdminDashboard() {
   });
 
   return (
-    <div className="container mx-auto space-y-8 p-4">
+    <>
+      {/* Outside the spaced column: space-y-8 would give the empty toaster
+          region a margin and push the first card down. */}
       <Toaster richColors />
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-2xl">
-            {t("admin.dashboardTitle")}
-          </CardTitle>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" /> {t("admin.createUser")}
-              </Button>
-            </DialogTrigger>
-            <DialogContent closeLabel={t("common.close")}>
-              <DialogHeader>
-                <DialogTitle>{t("admin.createUserTitle")}</DialogTitle>
-              </DialogHeader>
-              <createUserForm.AppForm>
-                <createUserForm.Form className="space-y-4">
-                  <FieldGroup>
-                    <createUserForm.AppField name="email">
-                      {(field) => (
-                        <field.TextField
-                          autoComplete="email"
-                          id="email"
-                          label={t("common.email")}
-                          type="email"
-                        />
-                      )}
-                    </createUserForm.AppField>
-                    <createUserForm.AppField name="password">
-                      {(field) => (
-                        <field.TextField
-                          autoComplete="new-password"
-                          id="password"
-                          label={t("common.password")}
-                          type="password"
-                        />
-                      )}
-                    </createUserForm.AppField>
-                    <createUserForm.AppField name="name">
-                      {(field) => (
-                        <field.TextField id="name" label={t("common.name")} />
-                      )}
-                    </createUserForm.AppField>
-                    <createUserForm.AppField name="role">
-                      {(field) => (
-                        <field.SelectField
-                          id="role"
-                          label={t("admin.roleLabel")}
-                          placeholder={t("admin.rolePlaceholder")}
-                        >
-                          <SelectItem value="admin">
-                            {t("admin.roleAdmin")}
-                          </SelectItem>
-                          <SelectItem value="user">
-                            {t("admin.roleUser")}
-                          </SelectItem>
-                        </field.SelectField>
-                      )}
-                    </createUserForm.AppField>
-                  </FieldGroup>
-                  <createUserForm.SubmitButton
-                    className="w-full"
-                    submittingLabel={t("admin.creating")}
-                  >
-                    {t("admin.createUser")}
-                  </createUserForm.SubmitButton>
-                </createUserForm.Form>
-              </createUserForm.AppForm>
-            </DialogContent>
-          </Dialog>
-          <Dialog open={isBanDialogOpen} onOpenChange={setIsBanDialogOpen}>
-            <DialogContent closeLabel={t("common.close")}>
-              <DialogHeader>
-                <DialogTitle>{t("admin.banUser")}</DialogTitle>
-              </DialogHeader>
-              <banUserForm.AppForm>
-                <banUserForm.Form className="space-y-4">
-                  <FieldGroup>
-                    <banUserForm.AppField name="reason">
-                      {(field) => (
-                        <field.TextField
-                          id="reason"
-                          label={t("admin.reasonLabel")}
-                        />
-                      )}
-                    </banUserForm.AppField>
-                    <banUserForm.AppField name="expirationDate">
-                      {(field) => (
-                        <field.DateField
-                          id="expirationDate"
-                          locale={dateLocales[locale]}
-                          label={t("admin.expirationDateLabel")}
-                          placeholder={t("admin.expirationDatePlaceholder")}
-                        />
-                      )}
-                    </banUserForm.AppField>
-                  </FieldGroup>
-                  <banUserForm.SubmitButton
-                    className="w-full"
-                    submittingLabel={t("admin.banning")}
-                  >
-                    {t("admin.banUser")}
-                  </banUserForm.SubmitButton>
-                </banUserForm.Form>
-              </banUserForm.AppForm>
-            </DialogContent>
-          </Dialog>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3">
-            <TableSearch
-              id="admin-user-search"
-              label={t("admin.search")}
-              onChange={userQuery.search.handleChange}
-              placeholder={t("admin.searchPlaceholder")}
-              value={userQuery.search.value}
-            />
-            <DataTable
-              columns={userColumns}
-              data={users?.rows ?? []}
-              empty={t("admin.noUsers")}
-              getRowId={(user) => user.id}
-              loading={isUsersPending}
-              paging={userPaging}
-              sorting={userQuery.sorting}
-            />
-          </div>
-        </CardContent>
-      </Card>
-      <AuditLogCard />
-    </div>
+      <div className="container mx-auto space-y-8 p-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-2xl">
+              {t("admin.dashboardTitle")}
+            </CardTitle>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" /> {t("admin.createUser")}
+                </Button>
+              </DialogTrigger>
+              <DialogContent closeLabel={t("common.close")}>
+                <DialogHeader>
+                  <DialogTitle>{t("admin.createUserTitle")}</DialogTitle>
+                </DialogHeader>
+                <createUserForm.AppForm>
+                  <createUserForm.Form className="space-y-4">
+                    <FieldGroup>
+                      <createUserForm.AppField name="email">
+                        {(field) => (
+                          <field.TextField
+                            autoComplete="email"
+                            id="email"
+                            label={t("common.email")}
+                            type="email"
+                          />
+                        )}
+                      </createUserForm.AppField>
+                      <createUserForm.AppField name="password">
+                        {(field) => (
+                          <field.TextField
+                            autoComplete="new-password"
+                            id="password"
+                            label={t("common.password")}
+                            type="password"
+                          />
+                        )}
+                      </createUserForm.AppField>
+                      <createUserForm.AppField name="name">
+                        {(field) => (
+                          <field.TextField id="name" label={t("common.name")} />
+                        )}
+                      </createUserForm.AppField>
+                      <createUserForm.AppField name="role">
+                        {(field) => (
+                          <field.SelectField
+                            id="role"
+                            label={t("admin.roleLabel")}
+                            placeholder={t("admin.rolePlaceholder")}
+                          >
+                            <SelectItem value="admin">
+                              {t("admin.roleAdmin")}
+                            </SelectItem>
+                            <SelectItem value="user">
+                              {t("admin.roleUser")}
+                            </SelectItem>
+                          </field.SelectField>
+                        )}
+                      </createUserForm.AppField>
+                    </FieldGroup>
+                    <createUserForm.SubmitButton
+                      className="w-full"
+                      submittingLabel={t("admin.creating")}
+                    >
+                      {t("admin.createUser")}
+                    </createUserForm.SubmitButton>
+                  </createUserForm.Form>
+                </createUserForm.AppForm>
+              </DialogContent>
+            </Dialog>
+            <Dialog open={isBanDialogOpen} onOpenChange={setIsBanDialogOpen}>
+              <DialogContent closeLabel={t("common.close")}>
+                <DialogHeader>
+                  <DialogTitle>{t("admin.banUser")}</DialogTitle>
+                </DialogHeader>
+                <banUserForm.AppForm>
+                  <banUserForm.Form className="space-y-4">
+                    <FieldGroup>
+                      <banUserForm.AppField name="reason">
+                        {(field) => (
+                          <field.TextField
+                            id="reason"
+                            label={t("admin.reasonLabel")}
+                          />
+                        )}
+                      </banUserForm.AppField>
+                      <banUserForm.AppField name="expirationDate">
+                        {(field) => (
+                          <field.DateField
+                            id="expirationDate"
+                            locale={dateLocales[locale]}
+                            label={t("admin.expirationDateLabel")}
+                            placeholder={t("admin.expirationDatePlaceholder")}
+                          />
+                        )}
+                      </banUserForm.AppField>
+                    </FieldGroup>
+                    <banUserForm.SubmitButton
+                      className="w-full"
+                      submittingLabel={t("admin.banning")}
+                    >
+                      {t("admin.banUser")}
+                    </banUserForm.SubmitButton>
+                  </banUserForm.Form>
+                </banUserForm.AppForm>
+              </DialogContent>
+            </Dialog>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3">
+              <TableSearch
+                id="admin-user-search"
+                label={t("admin.search")}
+                onChange={userQuery.search.handleChange}
+                placeholder={t("admin.searchPlaceholder")}
+                value={userQuery.search.value}
+              />
+              <DataTable
+                columns={userColumns}
+                data={users?.rows ?? []}
+                empty={t("admin.noUsers")}
+                getRowId={(user) => user.id}
+                loading={isUsersPending}
+                paging={userPaging}
+                sorting={userQuery.sorting}
+              />
+            </div>
+          </CardContent>
+        </Card>
+        <AuditLogCard />
+      </div>
+    </>
   );
 }
 
@@ -572,11 +577,7 @@ export default function Page() {
   }, [isAdmin, isLoading, locale, router]);
 
   if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+    return <AdminDashboardSkeleton />;
   }
 
   if (!isAdmin) {

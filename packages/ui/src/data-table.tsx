@@ -361,6 +361,7 @@ export function DataTable<TData extends RowData>({
     1,
     headerGroups[0]?.headers.length ?? columns.length
   );
+  const leafHeaders = headerGroups.at(-1)?.headers ?? [];
   const { rows } = table.getRowModel();
 
   return (
@@ -410,9 +411,23 @@ export function DataTable<TData extends RowData>({
               ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
                   // oxlint-disable-next-line no-array-index-key -- placeholders have no identity
                   <TableRow key={index}>
-                    <TableCell colSpan={columnCount}>
-                      <Skeleton className="h-5 w-full" />
-                    </TableCell>
+                    {leafHeaders.length > 0 ? (
+                      leafHeaders.map((header) => (
+                        <TableCell
+                          className={cn(
+                            columnClassName[header.column.id],
+                            cellClassName[header.column.id]
+                          )}
+                          key={header.id}
+                        >
+                          <Skeleton className="h-5 w-full" />
+                        </TableCell>
+                      ))
+                    ) : (
+                      <TableCell colSpan={columnCount}>
+                        <Skeleton className="h-5 w-full" />
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))
               : null}
@@ -474,6 +489,60 @@ export function DataTable<TData extends RowData>({
           paging={paging}
         />
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A data table before its page knows the columns, for a page-level loading
+ * state: the same bordered frame, a header row, skeleton rows and the
+ * rows-per-page line, so the loaded table takes the same space.
+ */
+export function DataTableSkeleton({
+  className,
+  columns,
+  rows = SKELETON_ROWS,
+}: {
+  className?: string;
+  /** How many columns the loaded table has. */
+  columns: number;
+  rows?: number;
+}) {
+  const cells = Array.from(
+    { length: Math.max(1, columns) },
+    (_, index) => index
+  );
+  return (
+    <div className="grid grid-cols-1 gap-3" data-slot="data-table-skeleton">
+      <div className={cn("bg-card overflow-auto rounded-md border", className)}>
+        <table className="w-full caption-bottom text-sm">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              {cells.map((cell) => (
+                <TableHead key={cell}>
+                  <Skeleton className="h-4 w-16" />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }, (_, row) => (
+              // oxlint-disable-next-line no-array-index-key -- placeholders have no identity
+              <TableRow key={row}>
+                {cells.map((cell) => (
+                  <TableCell key={cell}>
+                    <Skeleton className="h-5 w-full" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </table>
+      </div>
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-8 w-20" />
+      </div>
     </div>
   );
 }
