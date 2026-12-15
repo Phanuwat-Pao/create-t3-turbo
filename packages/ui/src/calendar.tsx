@@ -55,6 +55,12 @@ function CalendarDayButton({
   );
 }
 
+// The React Compiler cannot compile a tagged template whose raw text differs
+// from its cooked value, so these stay outside the component. Tailwind needs
+// the `\_` to read a literal underscore in the class name.
+const RTL_FLIP_NEXT = String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`;
+const RTL_FLIP_PREVIOUS = String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`;
+
 /**
  * Month and weekday names, and the navigation labels, come from `locale`:
  * pass a locale from `react-day-picker/locale` (a date-fns locale extended
@@ -79,8 +85,8 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn(
         "bg-background group/calendar p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
-        String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
-        String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
+        RTL_FLIP_NEXT,
+        RTL_FLIP_PREVIOUS,
         className
       )}
       captionLayout={captionLayout}

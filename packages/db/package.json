@@ -30,13 +30,13 @@
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.5",
-    "nanoid": "^6.0.2",
+    "nanoid": "catalog:",
     "pg": "^8.23.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@acme/tsconfig": "workspace:*",
-    "@types/pg": "^8.23.1",
+    "@types/pg": "catalog:",
     "drizzle-kit": "1.0.0-rc.5",
     "typescript": "catalog:"
   }
