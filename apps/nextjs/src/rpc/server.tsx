@@ -30,7 +30,6 @@ const link = new RPCLink({
     const heads = await headers();
     return {
       cookie: heads.get("cookie") ?? "",
-      "x-trpc-source": "rsc",
     };
   },
   url: `${getBaseUrl()}/api/rpc`,

@@ -18,9 +18,7 @@ export const queryClient = new QueryClient({
 
 const link = new RPCLink({
   headers: async () => {
-    const headers: Record<string, string> = {
-      "x-trpc-source": "expo-react",
-    };
+    const headers: Record<string, string> = {};
     const cookies = await authClient.getCookie();
     if (cookies) {
       headers.Cookie = cookies;

@@ -20,9 +20,6 @@ function getBaseUrl() {
 }
 
 const link = new RPCLink({
-  headers: () => ({
-    "x-trpc-source": "nextjs-react",
-  }),
   url: `${getBaseUrl()}/api/rpc`,
 });
 

@@ -20,7 +20,7 @@ const getQueryClient = () => {
 // Export the oRPC utils for use in components
 export const orpc = createTanstackQueryUtils(orpcClient);
 
-// Provider only needs QueryClientProvider (no TRPCProvider needed in oRPC)
+// oRPC needs no provider of its own; this one only hands out the query client.
 export function ORPCReactProvider(props: { children: React.ReactNode }) {
   // eslint-disable-next-line react/hook-use-state -- intentionally read-only; singleton query client
   const [queryClient] = useState(() => getQueryClient());
