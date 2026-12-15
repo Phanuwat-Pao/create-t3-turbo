@@ -25,8 +25,8 @@
     "@acme/auth": "workspace:*",
     "@acme/db": "workspace:*",
     "@acme/validators": "workspace:*",
-    "@aws-sdk/client-s3": "^3.1170.0",
-    "@aws-sdk/s3-request-presigner": "^3.1170.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@orpc/server": "catalog:",
     "nanoid": "catalog:",
     "zod": "catalog:"

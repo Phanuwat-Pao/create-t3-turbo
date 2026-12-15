@@ -67,4 +67,4 @@ async function initI18n() {
   }
 })();
 
-export { i18n as default };
+export { default } from "i18next";
