@@ -211,6 +211,17 @@ auditConfig:
     # Forcing 4.x onto the CLI would cross a major. Drop once @expo/cli moves
     # to zod 4.
     - GHSA-mrhx-c7xc-m3w5
+    # css-what 6.2.2 (moderate): selector injection, and stack overflows on
+    # deeply nested selectors; fixed only in 8.1.0, two majors up and ESM
+    # only. It comes from react-native-svg's css-select 5, which even the
+    # newest react-native-svg (15.16.2) keeps. react-native-svg loads it only
+    # from its separate `react-native-svg/css` entry (SvgCss, SvgWithCss,
+    # inlineStyles); the app and lucide-react-native import the main entry,
+    # so css-what never reaches the bundle. Drop once react-native-svg moves
+    # to css-select 6, or if anything imports `react-native-svg/css`.
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
 
 overrides:
   # Patch within 4.0: @scalar/agent-chat's ai-sdk deps pin 4.0.5 exactly.
