@@ -62,3 +62,8 @@ export interface PageInput {
 export function pageOffset({ page, pageSize }: PageInput): number {
   return (page - 1) * pageSize;
 }
+
+/** The 0-based index of the last page of `rowCount` rows; 0 when empty. */
+export function lastPageIndex(rowCount: number, pageSize: number): number {
+  return Math.max(0, Math.ceil(rowCount / pageSize) - 1);
+}

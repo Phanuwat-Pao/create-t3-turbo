@@ -60,3 +60,16 @@ test("API answers decode to JSON in the browser", async ({ page }) => {
     { ok: true, status: 200, url: "/api/rest/health/liveness" },
   ]);
 });
+
+// A query string carries only text. Without the REST handler's coercion, the
+// paged input refuses `page=1` and `desc=false` as strings and answers 400.
+test("REST list queries take paging parameters", async ({ request }) => {
+  const res = await request.get(
+    "/api/rest/post/all?page=1&pageSize=5&sort[id]=title&sort[desc]=false"
+  );
+
+  expect(res.status()).toBe(200);
+  const body = (await res.json()) as { rows: unknown[]; total: number };
+  expect(body.rows.length).toBeLessThanOrEqual(5);
+  expect(body.total).toBeGreaterThanOrEqual(body.rows.length);
+});

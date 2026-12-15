@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_PAGE_SIZE, pagedQuery, pageOffset } from "./paging";
+import { lastPageIndex, MAX_PAGE_SIZE, pagedQuery, pageOffset } from "./paging";
 
 const Query = pagedQuery(["name", "createdAt"], {
   desc: true,
@@ -37,5 +37,14 @@ describe("pageOffset", () => {
   it("skips the earlier pages", () => {
     expect(pageOffset({ page: 1, pageSize: 25 })).toBe(0);
     expect(pageOffset({ page: 3, pageSize: 25 })).toBe(50);
+  });
+});
+
+describe("lastPageIndex", () => {
+  it("counts a partly filled page and keeps an empty list on page 0", () => {
+    expect(lastPageIndex(0, 10)).toBe(0);
+    expect(lastPageIndex(10, 10)).toBe(0);
+    expect(lastPageIndex(11, 10)).toBe(1);
+    expect(lastPageIndex(30, 10)).toBe(2);
   });
 });

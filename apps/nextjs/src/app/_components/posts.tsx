@@ -3,18 +3,20 @@
 import type { RouterOutputs } from "@acme/api";
 import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
+import { DataTablePagination } from "@acme/ui/data-table";
 import { FieldGroup } from "@acme/ui/field";
 import { revalidateLogic, useAppForm } from "@acme/ui/form";
 import { toast } from "@acme/ui/toast";
+import { POST_SORTS } from "@acme/validators/post";
 import { ORPCError } from "@orpc/client";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import {
+  usePaging,
+  useTableQuery,
+} from "~/components/data-table/use-table-query";
 import { orpc } from "~/rpc/react";
 
 import { createPostFormSchema } from "./create-post-schema";
@@ -111,7 +113,7 @@ export function PostCardSkeleton(props: { pulse?: boolean }) {
 }
 
 export function PostCard(props: {
-  post: RouterOutputs["post"]["all"][number];
+  post: RouterOutputs["post"]["all"]["rows"][number];
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -153,11 +155,34 @@ export function PostCard(props: {
   );
 }
 
+/** Cards stand taller than table rows, so a page starts at 10. */
+const POSTS_PER_PAGE = 10;
+
 export function PostList() {
   const { t } = useTranslation();
-  const { data: posts } = useSuspenseQuery(orpc.post.all.queryOptions());
+  const query = useTableQuery({
+    columns: POST_SORTS,
+    pageSize: POSTS_PER_PAGE,
+    sort: { desc: true, id: "createdAt" },
+  });
+  const { data, isPending } = useQuery({
+    ...orpc.post.all.queryOptions({ input: query.input }),
+    // Keep the last page on screen while the next one loads.
+    placeholderData: (previous) => previous,
+  });
+  const paging = usePaging(query, data?.total ?? 0);
 
-  if (posts.length === 0) {
+  if (isPending) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <PostCardSkeleton />
+        <PostCardSkeleton />
+        <PostCardSkeleton />
+      </div>
+    );
+  }
+
+  if (data?.total === 0) {
     return (
       <div className="relative flex w-full flex-col gap-4">
         <PostCardSkeleton pulse={false} />
@@ -173,9 +198,18 @@ export function PostList() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      {posts.map((p) => (
+      {data?.rows.map((p) => (
         <PostCard key={p.id} post={p} />
       ))}
+      <DataTablePagination
+        onPageChange={(pageIndex) => {
+          query.setPagination((current) => ({ ...current, pageIndex }));
+        }}
+        onPageSizeChange={(pageSize) => {
+          query.setPagination({ pageIndex: 0, pageSize });
+        }}
+        paging={paging}
+      />
     </div>
   );
 }

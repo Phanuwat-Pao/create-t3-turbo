@@ -1,54 +1,8 @@
-import { PgDialect } from "@acme/db";
 import { call } from "@orpc/server";
 
 import type { Context } from "../orpc";
 import auditLogRouter from "./audit-log";
-
-const dialect = new PgDialect();
-
-interface Recorded {
-  limit?: number;
-  offset?: number;
-  orderBy?: unknown[];
-  where?: unknown;
-}
-
-/**
- * A stand-in for drizzle's select builder: every query resolves to the next
- * result in `results`, and the last query's clauses are recorded.
- */
-function fakeSelect(results: unknown[][]) {
-  const queries: Recorded[] = [];
-  const select = vi.fn(() => {
-    const recorded: Recorded = {};
-    queries.push(recorded);
-    const result = results[queries.length - 1] ?? [];
-    const chain = {
-      from: () => chain,
-      leftJoin: () => chain,
-      limit: (value: number) => {
-        recorded.limit = value;
-        return chain;
-      },
-      offset: (value: number) => {
-        recorded.offset = value;
-        return chain;
-      },
-      orderBy: (...args: unknown[]) => {
-        recorded.orderBy = args;
-        return chain;
-      },
-      // oxlint-disable-next-line unicorn/no-thenable -- drizzle builders are awaited
-      then: (resolve: (value: unknown) => unknown) => resolve(result),
-      where: (value: unknown) => {
-        recorded.where = value;
-        return chain;
-      },
-    };
-    return chain;
-  });
-  return { queries, select };
-}
+import { fakeSelect, toSql } from "./fake-select";
 
 function createContext(options: {
   select?: ReturnType<typeof vi.fn>;
@@ -74,9 +28,6 @@ function createContext(options: {
       : null,
   };
 }
-
-const toSql = (value: unknown) =>
-  dialect.sqlToQuery(value as Parameters<typeof dialect.sqlToQuery>[0]);
 
 describe("auditLog router", () => {
   it("rejects unauthenticated callers", async () => {

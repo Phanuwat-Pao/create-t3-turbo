@@ -1,7 +1,9 @@
 import { appRouter, createContext } from "@acme/api";
+import { SmartCoercionPlugin } from "@orpc/json-schema";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { onError } from "@orpc/server";
 import { CORSPlugin } from "@orpc/server/plugins";
+import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 
 import { auth } from "~/auth/server";
 import origins from "~/config/origin";
@@ -21,6 +23,11 @@ const handler = new OpenAPIHandler(appRouter, {
       credentials: true,
       exposeHeaders: ["Content-Disposition"],
       origin: origins,
+    }),
+    // A query string carries only text: `?page=2&sort[desc]=false` needs
+    // turning into the number and boolean the input schemas expect.
+    new SmartCoercionPlugin({
+      schemaConverters: [new ZodToJsonSchemaConverter()],
     }),
   ],
 });

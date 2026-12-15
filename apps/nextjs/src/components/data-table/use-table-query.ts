@@ -5,7 +5,11 @@ import type {
   PaginationState,
   SortingState,
 } from "@acme/ui/data-table";
-import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from "@acme/validators/paging";
+import {
+  DEFAULT_PAGE_SIZE,
+  lastPageIndex,
+  PAGE_SIZES,
+} from "@acme/validators/paging";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -93,11 +97,20 @@ export function usePagingLabels(): DataTablePaging["labels"] {
   };
 }
 
-/** The `paging` prop of a server-paged table. */
+/**
+ * The `paging` prop of a server-paged table. Call it in the component that
+ * calls `useTableQuery`: when a delete empties the last page, it moves that
+ * component's page back during render, which React allows only for a
+ * component's own state.
+ */
 export function usePaging(
   query: Pick<ReturnType<typeof useTableQuery>, "pagination" | "setPagination">,
   rowCount: number
 ): DataTablePaging {
+  const last = lastPageIndex(rowCount, query.pagination.pageSize);
+  if (rowCount > 0 && query.pagination.pageIndex > last) {
+    query.setPagination((current) => ({ ...current, pageIndex: last }));
+  }
   return {
     labels: usePagingLabels(),
     onPaginationChange: query.setPagination,
