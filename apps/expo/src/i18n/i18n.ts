@@ -26,45 +26,40 @@ const resources = {
 
 const LANGUAGE_KEY = "@app_language";
 
-async function initI18n() {
-  const savedLanguage = await Storage.getItem(LANGUAGE_KEY);
-
-  // Determine which language to use
-  let selectedLanguage = savedLanguage;
-
-  if (!selectedLanguage) {
-    // If no saved language, use device locale or fallback
-    const deviceLocales = getLocales();
-    const deviceLocale = deviceLocales[0]?.languageTag ?? "en";
-    const languageCode = deviceLocale.split("-")[0] ?? "en";
-    // Try exact locale match first
-    if (deviceLocale in resources) {
-      selectedLanguage = deviceLocale;
-    }
-    // Then try language code match
-    else if (languageCode in resources) {
-      selectedLanguage = languageCode;
-    } else {
-      selectedLanguage = "en";
-    }
+function savedLanguage() {
+  try {
+    return Storage.getItemSync(LANGUAGE_KEY);
+  } catch {
+    // An unreadable store means no saved choice: the device locale decides.
+    return null;
   }
-
-  // oxlint-disable-next-line no-named-as-default-member -- i18n.use() is the standard i18next API for plugin registration
-  await i18n.use(initReactI18next).init({
-    defaultNS: "translation",
-    fallbackLng: "en",
-    interpolation: { escapeValue: false },
-    lng: selectedLanguage,
-    resources,
-  });
 }
 
-(async () => {
-  try {
-    await initI18n();
-  } catch {
-    // Initialization error handled silently - fallback to default language
+function pickLanguage() {
+  const saved = savedLanguage();
+  if (saved) {
+    return saved;
   }
-})();
+  const deviceLocale = getLocales()[0]?.languageTag ?? "en";
+  if (deviceLocale in resources) {
+    return deviceLocale;
+  }
+  const languageCode = deviceLocale.split("-")[0] ?? "en";
+  return languageCode in resources ? languageCode : "en";
+}
+
+// The root layout imports this module, so i18next must be ready before the
+// first screen renders: react-i18next binds to the instance it finds on that
+// render. With the resources inline and `initAsync: false`, init finishes
+// before it returns, so nothing awaits the promise it hands back.
+// oxlint-disable-next-line no-named-as-default-member -- i18n.use() is the standard i18next API for plugin registration
+i18n.use(initReactI18next).init({
+  defaultNS: "translation",
+  fallbackLng: "en",
+  initAsync: false,
+  interpolation: { escapeValue: false },
+  lng: pickLanguage(),
+  resources,
+});
 
 export { default } from "i18next";

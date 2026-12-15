@@ -5,6 +5,7 @@ import { useColorScheme } from "react-native";
 
 import { useOtaUpdates } from "~/hooks/use-ota-updates";
 import { queryClient } from "~/utils/api";
+import "~/i18n/i18n";
 
 import "~/styles.css";
 
