@@ -33,6 +33,8 @@ async function createHandler(): Promise<() => Response> {
 
   return ApiReference({
     cdn: "/api/cdn/scalar",
+    // Scalar's default fonts come from its own CDN.
+    withDefaultFonts: false,
     sources: [
       {
         content: authSwagger,

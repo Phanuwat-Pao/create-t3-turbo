@@ -1,6 +1,6 @@
 import { cn } from "@acme/ui";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 import { BackgroundRippleEffect } from "~/components/background-ripple-effect";
 import Header from "~/components/header";
@@ -76,16 +76,21 @@ export const viewport: Viewport = {
  * stylesheet, and on a fresh connection far from the server the first round trips carry only 15 to 60 KB: the font
  * files push the stylesheet, and the first paint with it, back by a round trip. Without them the page paints in the
  * fallback (sized to match by next/font) and the fonts swap in when the stylesheet asks for them.
+ *
+ * The files are app/fonts, served by the app. next/font/google would download them from Google Fonts at build time,
+ * and no build or page may depend on a font CDN.
  */
-const geistSans = Geist({
+const geistSans = localFont({
   preload: false,
-  subsets: ["latin"],
+  src: "../fonts/GeistVF.woff",
   variable: "--font-geist-sans",
+  weight: "100 900",
 });
-const geistMono = Geist_Mono({
+const geistMono = localFont({
   preload: false,
-  subsets: ["latin"],
+  src: "../fonts/GeistMonoVF.woff",
   variable: "--font-geist-mono",
+  weight: "100 900",
 });
 
 /**
