@@ -40,7 +40,9 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
       {
         path: "packages/{{ name }}/package.json",
         async transform(content, answers) {
-          const deps =
+          // answers is inquirer's record of any, so the typeof check does
+          // not narrow answers.deps; the annotation does.
+          const deps: string[] =
             "deps" in answers && typeof answers.deps === "string"
               ? answers.deps.split(" ").filter(Boolean)
               : [];
@@ -52,7 +54,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
               deps.map((dep) =>
                 fetch(`https://registry.npmjs.org/-/package/${dep}/dist-tags`)
                   .then((res) => res.json())
-                  .then((json) => json.latest as string)
+                  .then((json) => (json as { latest: string }).latest)
               )
             );
             pkg.dependencies ??= {};

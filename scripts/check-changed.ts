@@ -102,7 +102,15 @@ env[pathKey] = [path.join(root, "node_modules", ".bin"), env[pathKey]].join(
   path.delimiter
 );
 
-const turboArgs = ["run", "typecheck", ...filter, ...passThrough];
+// typecheck:root is the root package's own, for scripts/ and the root
+// configs, which belong to no workspace package.
+const turboArgs = [
+  "run",
+  "typecheck",
+  "typecheck:root",
+  ...filter,
+  ...passThrough,
+];
 // The shell finds turbo's Windows shim.
 const shell = process.platform === "win32";
 
@@ -142,14 +150,19 @@ const result = spawnSync(
 // tasks and never starts the rest. Only its run summary tells that apart
 // from a clean run, so read it, and remove it so .turbo/runs does not fill
 // up.
-let execution: { cached: number; success: number } | null = null;
+interface Execution {
+  cached: number;
+  success: number;
+}
+let execution: Execution | undefined;
 for (const name of listRuns().filter((run) => !earlier.has(run))) {
   try {
-    ({ execution } = JSON.parse(
+    const summary = JSON.parse(
       readFileSync(path.join(runsDir, name), "utf-8")
-    ) as { execution: typeof execution });
+    ) as { execution?: Execution };
+    ({ execution } = summary);
   } catch {
-    execution = null;
+    execution = undefined;
   }
   rmSync(path.join(runsDir, name), { force: true });
 }

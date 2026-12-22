@@ -193,7 +193,8 @@ most common defect. Before calling work done, walk this list:
   `tooling/oxlint-plugin`, this repo's own lint rules (`acme/*`).
 - `scripts/` holds the T3 Code worktree scripts that `t3.json` runs and
   `check-changed.ts`, the budgeted typecheck behind `pnpm typecheck` and the
-  pre-push hook.
+  pre-push hook. The root `tsconfig.json` covers these, `turbo/generators`
+  and the root configs, which belong to no workspace package.
 
 Keep new code in each workspace's `src/` and group files by feature.
 
@@ -203,7 +204,8 @@ Keep new code in each workspace's `src/` and group files by feature.
 - `pnpm dev` / `pnpm dev:next` start watch mode (see Dev servers).
 - `pnpm build` builds all workspaces.
 - `pnpm typecheck` runs `tsc --noEmit` (TypeScript 7, the native compiler)
-  everywhere, through `scripts/check-changed.ts` in the memory budget
+  in every workspace and over the root files (`typecheck:root`), through
+  `scripts/check-changed.ts` in the memory budget
   `TYPECHECK_MEMORY_GB` names: 4, the default, or 8. `pnpm check:changed`
   checks only what changed since `origin/HEAD`, as the pre-push hook does.
   Measure again with the script's method before you change a budget.

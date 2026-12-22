@@ -342,6 +342,9 @@ importers:
       '@turbo/gen':
         specifier: ^2.11.14
         version: 2.11.14(@types/node@26.6.12)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0

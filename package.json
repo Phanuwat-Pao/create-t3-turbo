@@ -26,12 +26,14 @@
     "postinstall": "pnpm lint:ws",
     "prepare": "lefthook install || true",
     "typecheck": "node scripts/check-changed.ts",
+    "typecheck:root": "tsc --noEmit",
     "ui-add": "turbo run ui-add --ui=tui",
     "android": "expo run:android",
     "ios": "expo run:ios"
   },
   "devDependencies": {
     "@turbo/gen": "^2.11.14",
+    "@types/node": "catalog:",
     "dotenv-cli": "^11.1.0",
     "lefthook": "^2.3.2",
     "npm-check-updates": "^23.1.1",

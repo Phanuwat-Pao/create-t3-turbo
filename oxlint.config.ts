@@ -15,7 +15,6 @@ export default defineConfig({
   jsPlugins: ["./tooling/oxlint-plugin/src/index.ts"],
   overrides: [
     ...(core.overrides ?? []),
-    ...(next.overrides ?? []),
     {
       // In-app links must carry the locale; ~/components/link adds it.
       files: ["apps/nextjs/src/**"],
