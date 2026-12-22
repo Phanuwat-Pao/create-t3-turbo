@@ -89,7 +89,7 @@ unit tests, shared dependency versions via pnpm catalogs in
 
 The typecheck runs in a memory budget: `TYPECHECK_MEMORY_GB=4`, the default,
 never holds more than 4 GB, and `8` runs twice as many tasks at once. Cold,
-the whole workspace takes about 3 s and 1.7 GiB in either budget;
+the whole workspace takes about 2 s and 1 GiB in either budget;
 [`scripts/check-changed.ts`](./scripts/check-changed.ts) has the measurements.
 
 > In this template, we use `@acme` as a placeholder for package names. As a user, you might want to replace it with your own organization or project name. You can use find-and-replace to change all the instances of `@acme` to something like `@my-company` or `@project-name`.

@@ -41,7 +41,7 @@ catalog:
   sonner: ^2.0.8
   tailwind-merge: ^3.7.3
   tailwindcss: ^4.3.5
-  typescript: npm:@tsc-rs/typescript@0.8.0
+  typescript: npm:@tsc-rs/typescript@0.9.0
   vitest: ^5.1.2
   zod: ^4.6.7
 
@@ -54,7 +54,7 @@ catalogs:
 
 linkWorkspacePackages: true
 
-# typescript is @tsc-rs/typescript, whose npm version (0.8.x) is outside every
+# typescript is @tsc-rs/typescript, whose npm version (0.9.x) is outside every
 # typescript peer range.
 peerDependencyRules:
   allowAny:

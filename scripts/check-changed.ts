@@ -15,22 +15,25 @@
  *
  * `TYPECHECK_MEMORY_GB=4` (the default) or `8` names the most the run may
  * hold. turbo cannot schedule by memory, so each budget is a concurrency the
- * largest tasks cannot add up past. Measured 2026-12-01 on a 16-core machine
- * as the PSS of the whole process tree, every task cold (`TURBO_FORCE=true`
- * and every `.cache/tsbuildinfo.json` deleted, since `--force` alone leaves
- * tsc's incremental state warm):
+ * largest tasks cannot add up past. Measured 2026-12-22 with tsc-rs 0.9.0
+ * on a 16-core machine as the PSS of the whole process tree, every task cold
+ * (`TURBO_FORCE=true` and every `.cache/tsbuildinfo.json` deleted, since
+ * `--force` alone leaves tsc's incremental state warm):
  *
- * - Per task, with its pnpm wrapper: @acme/nextjs 953 MiB, @acme/expo 644,
- *   @acme/api 531 and its build 530, @acme/auth 342, @acme/db's build 255,
- *   the other seven 70 to 254. turbo itself holds about 130 MiB.
- * - 4 GB: six at a time, since the six largest add up to 3.31 GiB.
- * - 8 GB: twelve at a time, since all 13 add up to 4.23 GiB.
- * - Both measure about 1.6 GiB and 3 to 4 s cold, because typecheck waits for
- *   the dependencies' builds and never more than about four tasks overlap.
- *   The budgets hold even where that ordering would not.
+ * - Per task, with its pnpm wrapper: @acme/nextjs 496 MiB, @acme/expo 386,
+ *   @acme/api 313 and its build 310, @acme/auth 207, @acme/ui 194, the other
+ *   seven 20 to 169. turbo, this script and the root typecheck hold about
+ *   230 MiB.
+ * - 4 GB: six at a time, since the six largest add up to 1.86 GiB.
+ * - 8 GB: twelve at a time, since all 13 add up to 2.44 GiB.
+ * - Both measure about 1 GiB and 2 s cold, because typecheck waits for the
+ *   dependencies' builds and never more than about four tasks overlap. The
+ *   budgets hold even where that ordering would not.
+ * - tsc-rs 0.8.0 took about twice the memory (2026-12-01): the web app 953
+ *   MiB, the six largest 3.31 GiB, the whole run 1.6 GiB in 3 to 4 s.
  *
  * tsc-rs runs four checkers by default, and memory grows with each one. The
- * web app's typecheck is 914 MiB with four, 618 MiB `--singleThreaded`. When
+ * web app's typecheck is 419 MiB with four, 298 MiB `--singleThreaded`. When
  * the six largest pass about 3.9 GiB, the 4 GB budget no longer holds at six;
  * run the largest task on its own after the rest, single-threaded, instead of
  * lowering everything.
