@@ -152,8 +152,10 @@ export function initAuth<TExtraPlugins extends BetterAuthPlugin[] = []>(
       // translated page. Without this, production sends them to the home
       // page with only ?error= in the URL.
       errorURL: `${baseOrigin}/auth-error`,
-      onError(error, ctx) {
-        console.error("BETTER AUTH API ERROR", error, ctx);
+      // Never log the second argument: it is the whole auth context, and it
+      // holds AUTH_SECRET in plain text.
+      onError(error) {
+        console.error("BETTER AUTH API ERROR", error);
       },
     },
     plugins: [
