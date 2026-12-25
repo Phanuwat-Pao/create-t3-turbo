@@ -80,4 +80,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/nextjs/.next/static ./apps/n
 COPY --from=builder --chown=nextjs:nodejs /app/apps/nextjs/public ./apps/nextjs/public
 
 ENV NODE_ENV=production
+# Longer than the 90 s Traefik keeps an idle connection for reuse. Node's own
+# 5 s closed them first, and a POST sent at that moment came back as a 502.
+# Behind another proxy, keep this above that proxy's idle timeout.
+ENV KEEP_ALIVE_TIMEOUT=95000
 CMD ["node", "apps/nextjs/server.js"]
